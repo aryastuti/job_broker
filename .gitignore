@@ -3,5 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.db
+*.db-shm
+*.db-wal
 Take_Home_Exercise.docx
 .claude/
