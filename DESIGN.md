@@ -1,30 +1,32 @@
 # Shared GPU Job Broker — Design
 
-Blueprint written before coding. Every decision here should be explainable in the interview.
+Written before coding, then updated to match what was built. Where the implementation changed a
+decision, the change and the reason are marked **(changed)**.
+
 Stack: Python 3.10+, FastAPI, SQLite, pytest. No external services.
 
 ## 1. Scope
 
-**Built:** submit / get / cancel, scheduler, fake provider, idle reaper, cost report,
+**Built:** submit / get / cancel / complete, scheduler, fake provider, idle reaper, cost report,
 restart safety, trace replay + policy comparison, retrieval endpoint + P@3 / P@5.
 
-**Cut (documented in README as next steps):** interruptible nodes, preemption, auth,
-UI, real concurrency/locking, jitter on retries.
+**Cut (see README):** interruptible nodes, preemption, aging, authentication, UI, multi-process
+locking.
 
 ## 2. Decisions at a glance
 
 | Topic | Decision | Why |
 |---|---|---|
 | Tenant isolation | A node belongs to one team; only that team's jobs run on it | Security rule is absolute; it costs utilisation, accepted on purpose |
-| Fairness | Round-robin across teams; inside a team: priority, then oldest first | Vision is 53% of jobs; FIFO would let it crowd out others |
-| High priority | Ordering only, no preemption | Never kills running work; predictable |
-| Node choice | Smallest type that fits the job (1→gpu-s, 2/4→gpu-m, 8→gpu-l) | Avoids paying for unused GPUs |
-| Placement | Smallest-free-GPU READY node of the same team that fits (best fit) | Keeps big gaps open, packs tightly |
-| Launch failure | Job stays QUEUED; retry with exponential backoff (1,2,4,8 min, cap 8) | Provider failures come in bursts |
+| Fairness | Round-robin across teams; inside a team: priority, then oldest first | Vision is 53% of jobs; plain FIFO lets it crowd out the small teams |
+| High priority | Ordering only, never preempts a running job | Predictable; nothing already running is ever killed |
+| Placement | Best fit: the team's READY node with the fewest free GPUs that still fits | Packs tightly, keeps big gaps open |
+| Node sizing | **(changed)** Queue-aware: size for the job plus the team's other waiting demand, max 8 GPUs | First replay showed 1-GPU nodes hit the 10-node cap; vision waited ~2 h |
+| Launch failure | Job stays QUEUED; **global** exponential backoff 1, 2, 4, 8 min (cap 8) | Provider failures come in bursts and are provider-wide, not per team |
 | Idle cost | Charged to the node's owner team | Finance asked who is accountable; isolation makes the owner unambiguous |
-| Interruptible nodes | Not implemented | Optional in spec |
-| Persistence | SQLite, one transaction per state change | Durable, zero setup, easy to test |
-| Time | Simulated clock, event-driven, stored in DB | Runs in seconds; resumes after restart |
+| Interruptible nodes | Not implemented | Optional in the spec; behaviour documented in README |
+| Persistence | SQLite, one transaction per public operation | Durable, zero setup, easy to test |
+| Time | Simulated clock jumping from event to event, stored in the DB | Runs in under a second; resumes after restart |
 
 ## 3. Job lifecycle
 
@@ -34,54 +36,84 @@ QUEUED ──► RUNNING ──► SUCCEEDED
   └──► CANCELLED ◄────┘
 ```
 
-- Allowed: QUEUED→RUNNING, QUEUED→CANCELLED, RUNNING→SUCCEEDED/FAILED/CANCELLED.
-- Terminal states never change. One function `transition(job, new_state)` enforces the table; nothing else writes status.
-- Cancelling a RUNNING job frees its GPUs immediately.
-- A job that can never fit (gpus not in {1,2,4,8}) is rejected at submit with HTTP 422. In the trace replay these rows are reported as invalid, not queued.
-
-**Idempotency:** `UNIQUE(team, idempotency_key)` in SQLite. A second submit with the same pair returns the existing job (HTTP 200 instead of 201). The DB constraint, not application code, is what guarantees no duplicates, even under retries.
+- Legal moves: QUEUED→RUNNING, QUEUED→CANCELLED, RUNNING→SUCCEEDED/FAILED/CANCELLED. Terminal
+  states never change. `jobs.transition()` is the only code that writes a job's state and it
+  checks the table, with an `UPDATE … WHERE state = <old state>` so a concurrent change cannot slip in.
+- Cancelling a RUNNING job frees its GPUs at once and re-runs the scheduler.
+- gpus must be 1, 2, 4 or 8: otherwise HTTP 422. In the trace replay such rows are reported as invalid.
+- **Idempotency:** `UNIQUE(team, idempotency_key)` in SQLite. Repeating a (team, key) returns the
+  original job (HTTP 200 instead of 201). The database constraint is the guarantee, not
+  application code. A job without a key is always new (SQL treats NULLs as distinct).
 
 ## 4. Scheduling
 
-Run on every clock tick/event:
+Runs after every state change. Teams are visited in rotation, starting after the team served
+last (stored in `sim_state.rr_last`). A team's turn ends after one placement or one launch, then the next team goes.
 
-1. Build the order: round-robin over teams that have queued jobs (rotation pointer persisted). Take each team's best job: priority (high>normal>low), then submit time.
-2. For that job, look for a READY node of **its team** with enough free GPUs. Choose the one with the fewest free GPUs that still fits. Start the job there.
-3. Otherwise, if the team has a STARTING node with enough unclaimed GPUs, wait for it (do not launch another).
-4. Otherwise launch the smallest fitting node, if fewer than 10 nodes are alive and the team is not in backoff.
-5. If the provider raises `CapacityUnavailable`: job stays QUEUED, record attempt, set `team.backoff_until`. Other teams and other placements keep working.
+For a team's jobs, best first (priority, then submit time, then id):
 
-Known trade-off: with 10 nodes and team-owned nodes, a team with no node can wait while other teams' idle nodes sit until the reaper frees them. Accepted for simplicity; mention in README.
+1. **Place:** a READY node of the same team with enough free GPUs; take the one with the fewest free GPUs that fits.
+2. **Wait:** else if a STARTING node of the same team has unclaimed room, claim it (nothing is launched). Claims are recomputed on every pass, so they need no storage.
+3. **Launch:** else, if fewer than 10 nodes are alive and the backoff has expired, launch a node.
+   **(changed)** size = `min(8, max(job.gpus, team's remaining demand − spare GPUs the team already has))`
+   rounded up to the smallest node type that holds it. With `launch_sizing="smallest"` it is just the job's size.
+4. If the provider raises `CapacityUnavailable`: record the attempt, double the backoff, keep the job QUEUED. Existing nodes keep serving their jobs.
+
+A job that cannot be placed does not block the team's other jobs (no head-of-line blocking).
+A successful launch resets the backoff.
+
+`policy="fifo"` is the comparison baseline: one global queue ordered by priority then age,
+without the per-team turns. Tenant isolation is identical in both.
+
+Known weaknesses (accepted, listed in README): a team holding many nodes can keep them while
+others wait for the reaper; there is no aging, so a low-priority job can wait behind a stream of
+high-priority ones from its own team; the scheduler ignores `estimated_minutes`.
 
 ## 5. Node lifecycle and reaper
 
 ```
 STARTING ──► READY ──► TERMINATED
-    └──► FAILED (never ready; provider reports at 15 min) 
+    └──► FAILED  (never became ready; provider reports it after 15 minutes)
 ```
 
-- Launch → billing starts. Ready after 4–8 min (seeded random). 3% never become ready; reported failed after 15 min, billed for those 15 min. Jobs planned for it go back to the queue front and the scheduler launches again.
-- Idle reaper: READY node with zero running jobs for **more than IDLE_TIMEOUT_MINUTES** (default 10, configurable) is terminated. Never touches STARTING nodes or nodes with running jobs.
-- Provider interface is three calls (`launch_node`, `terminate_node`, `get_node`); scheduler never sees fake-provider internals. Fake provider is seeded, so tests and replays are deterministic, and failure bursts are modelled as a "bad window" during which launches fail.
+- Billing starts at launch. Ready after 4–8 minutes (seeded random). About 3% never become
+  ready: the provider reports failure at 15 minutes and the node is billed until then. **(changed)**
+  No job is ever assigned to a STARTING node, so nothing needs to be moved when one fails: the
+  jobs are still QUEUED and the next scheduling pass launches a replacement.
+- **Reaper:** a READY node with no running job for **more than** `idle_timeout_minutes` (default 10) is terminated.
+  It never touches STARTING nodes or nodes that have running jobs. The idle clock starts when the node becomes ready or
+  when its last job ends, and resets when a job is placed.
+- The provider interface is `launch_node / terminate_node / get_node / event_time`. The scheduler never touches
+  provider internals. The fake provider draws from `Random(f"{seed}:{attempt}")` with the attempt counter
+  stored in SQLite, so runs are repeatable and a restart continues the same sequence. Capacity bursts are modelled as a time window:
+  once a burst starts, every launch fails until it ends.
 
 ## 6. Simulated clock
 
-Event-driven: the clock jumps to the next event (job finish, node ready/failed, reaper check, backoff expiry, trace submission). No sleeps. `now` is stored in the DB. The HTTP API has `POST /clock/advance` for demos; trace replay drives the same code directly.
+Event-driven. `advance_to(t)` repeatedly jumps to the next event (job end, node ready/failed, idle timeout, backoff expiry)
+and handles it, in this order: finish jobs, update nodes, schedule, reap, schedule again if anything was reaped.
+Finishing before scheduling lets freed GPUs be reused; scheduling before reaping lets a node that is about to be
+reaped take new work first. `now` is stored in the database. Time moves only through `POST /clock/advance` or the replay.
 
 ## 7. Cost report
 
-- Node bill = `max(lifetime_seconds, 600) × price_per_hour / 3600`. A node that was never ready is billed until the provider reports failure.
+- Node bill = per-second from launch, minimum 10 minutes. **(changed)** The minimum is modelled as billed time that extends
+  past termination: `billed_end = max(ended_at or now, launched_at + 600 s)`. A window counts the seconds of
+  `[launched_at, billed_end)` that fall inside it, so windows add up exactly.
 - Everything on a node is charged to its owner team.
-- Per team, for a window `[from, to)`:
-  - `gpu_hours` = requested GPUs × hours the job ran, clipped to the window.
-  - `node_cost` = node bill, prorated by seconds in window; the minimum-billing top-up goes to the termination time.
-  - `job_cost` = job `gpu_hours` × node price per GPU-hour.
-  - `idle_cost` = `node_cost − job_cost` (unused GPUs, idle time, starting time, minimum-billing top-up).
-- Report returns all four so Finance can see the idle share.
+- Per team and window:
+  - `gpu_hours` = GPUs requested × hours the job ran (clipped to the window).
+  - `job_cost` = `gpu_hours` × node price ÷ node GPUs.
+  - `idle_cost` = `node_cost − job_cost`: unused GPUs, idle waiting, boot time, failed launches, the minimum-billing top-up.
+  - `idle_share` = `idle_cost ÷ node_cost`.
 
 ## 8. Restart safety
 
-Tables: `jobs`, `nodes`, `launch_attempts`, `team_state` (backoff, rotation), `sim_state` (clock, provider state: seed/RNG counter, bad-window). Every state change is one transaction. On start the service loads these and carries on from the stored clock; running jobs keep their scheduled finish time; nodes stay alive and billing. Tested by: build state → drop service object → rebuild from the same DB file → compare.
+Tables: `jobs`, `nodes`, `launch_attempts`, `provider_nodes`, `sim_state` (clock, provider counters, backoff,
+round-robin pointer). Every public operation is one transaction. On start the service reads these and continues from the
+stored clock. Running jobs keep their planned end time and nodes stay alive and billing. Tested by running a scenario straight through and
+again with a close-and-reopen in the middle; the final state must be identical.
+Settings (idle timeout, seed, …) come from the process, not the database.
 
 ## 9. HTTP API
 
@@ -89,51 +121,42 @@ Tables: `jobs`, `nodes`, `launch_attempts`, `team_state` (backoff, rotation), `s
 |---|---|---|
 | POST | /jobs | Submit (team, gpus, estimated_minutes, priority, idempotency_key) |
 | GET | /jobs/{id} | Job status |
-| POST | /jobs/{id}/cancel | Cancel queued or running |
-| GET | /queue | Queued jobs by team |
-| GET | /nodes | Nodes and their jobs |
+| POST | /jobs/{id}/cancel | Cancel queued or running (409 if finished) |
+| POST | /jobs/{id}/complete | Client reports a running job ended |
+| GET | /queue | Queued jobs per team, in start order |
+| GET | /nodes | Live nodes and their jobs (`?include_ended=true` for all) |
 | GET | /costs?from=&to= | Cost report per team |
-| POST | /clock/advance | Move simulated time |
+| GET / POST | /clock, /clock/advance | Read / move simulated time |
 | POST | /retrieval/search | Similar failures + resolutions |
-
-Docs: auto-generated at `/docs`.
 
 ## 10. Retrieval (RAG track)
 
-Retrieval only, no LLM. Pipeline:
+Retrieval only, no LLM, no downloads.
 
 1. **Ingest** `01b_failure_logs.jsonl`.
-2. **Preprocess:** lowercase, redact tokens/passwords/bearer strings, strip noise like timestamps and hex addresses, keep error text. Expand a small hand-written synonym map (e.g. `exit code 137` → oom, `disk full` → no space left, `nan` → diverged loss, `401`/`expired` → auth) — applied to both documents and queries.
-3. **Index:** BM25 on words, plus TF-IDF on char n-grams (typos, partial matches). Scores are normalised and combined with weights chosen by looking at the results, not just fitted to the labelled set.
-4. **Return** top-k with score, team, log excerpt and resolution. If a failure has no resolution, return `resolution: null` and a message saying none was recorded.
-5. **Abstain:** if the best score is below a threshold, return an empty list. Threshold checked on the 6 "nothing relevant" questions and on a handful of my own unseen questions.
-
-`expected_ids` are used only by the evaluator script, never by retrieval. Report P@3 and P@5 over the 18 labelled queries, plus the abstain result for the 6 empty ones.
+2. **Preprocess** (same code for documents and queries): redact secrets → drop INFO/DEBUG/WARN chatter lines (each log has one signal line among many noise lines)
+   → remove timestamps and long numbers → split glued identifiers (`ImagePullBackOff`).
+3. **Three signals**, each 0..1, combined 0.5 / 0.3 / 0.2:
+   BM25 over words (normalised by the best possible score; unknown words count against the query),
+   TF-IDF cosine over character 3–5-grams, and concept overlap from a small hand-written thesaurus
+   (`exit code 137` ≈ out of memory, `disk is full` ≈ no space left, …).
+   Concepts come from the log only, because resolutions are advice text.
+4. **Abstain** if even the best match scores below 0.20.
+5. **Return** id, score, team, resolution, redacted excerpt and per-signal scores. An empty resolution comes back as
+   `null` plus an explicit message.
+6. Expected ids are used by `rag/evaluate.py` only; a test checks that the retriever source never mentions them.
 
 ## 11. Trace replay
 
-- Parse all timestamps as timezone-aware, convert to UTC; naive timestamps are treated as UTC (spec: "UTC unless stated").
-- Keep the 13 duplicate rows as separate jobs (no key to prove they are the same).
-- Rows with 3 or 16 GPUs are invalid: not queued, listed in the report.
-- Failed and cancelled rows run for `actual_minutes`. The scheduler sees only `estimated_minutes`.
-- Output per team: wait-time p50 / p90 / p99, total node cost, idle cost share.
-- **Comparison:** policy A (round-robin + priority) vs policy B (one global queue, priority then FIFO). Same trace, same provider seed. Report what fairness costs and gains, and caveats (synthetic data, seeded provider, one run).
+- All timestamps → timezone-aware UTC; naive ones are treated as UTC (the spec says "UTC unless stated").
+- The 13 duplicate rows stay as separate jobs (no key to prove they are retries).
+- Rows with 3 or 16 GPUs are invalid: not queued, listed in the output.
+- Failed and cancelled rows run for `actual_minutes`; the scheduler sees only the estimate (and in fact ignores it).
+- Output: wait p50/p90/p99 per team, cost per team, node statistics.
+- Comparison: round-robin vs FIFO (and node sizing: queue-aware vs smallest), same trace, same provider seed,
+  then 8 seeds to check the difference is not one lucky draw.
 
-## 12. Assumptions (to list in README)
+## 12. Build order (one commit each)
 
-- Wait time = submit → job start.
-- A team's job only ever runs on its own team's nodes.
-- Estimates are used for nothing but ordering and the report; the scheduler never kills a job for exceeding its estimate.
-- The "10 minutes to start" goal is measured and reported, not guaranteed: node boot takes 4–8 minutes by itself.
-- Which AI tools I used and for what, plus start/finish times and hours worked, go in the README.
-
-## 13. Build order (commit after each step)
-
-1. Skeleton, clock, DB schema
-2. Jobs: submit, idempotency, state machine, cancel (+ tests)
-3. Fake provider + node lifecycle + reaper (+ tests)
-4. Scheduler (+ tests: fit, best fit, isolation, fairness, backoff)
-5. Cost report (+ tests) and restart test
-6. Retrieval + evaluator
-7. Trace replay + policy comparison
-8. README: how to run, API, trade-offs, what was cut
+1. Config, schema, clock → 2. Jobs and state machine → 3. Fake provider → 4. Nodes, reaper, scheduler, Broker
+→ 5. Costs and restart → 6. Replay → 7. API → 8. Retrieval → 9. Docs.

@@ -1,0 +1,10 @@
+query set                                                  n    P@3    P@5  abstain
+supplied (24 queries)                                     18  1.000  1.000  6/6
+my paraphrases, used while tuning                         40  0.983  0.980  8/8
+    miss X19 'ImagePullBackOff unauthorized': P@3=1.00 P@5=0.60 got ['F012', 'F007', 'F008', 'F044', 'F048']
+    miss X34 'ImportError: libcudnn.so cannot open shared object file': P@3=0.67 P@5=0.80 got ['F049', 'F052', 'F910', 'F054', 'F051']
+    miss X36 'torch 2.1 requires CUDA 12.1 but runtime reports 11.8': P@3=0.67 P@5=0.80 got ['F051', 'F054', 'F910', 'F049', 'F052']
+holdout 1, later used for fixes (no longer unseen)        18  1.000  1.000  4/4
+holdout 2, run once, never tuned on                       21  0.937  0.943  5/5
+    miss Z01 'batch too big for the GPU, allocation failed': P@3=0.00 P@5=0.00 got nothing (abstained)
+    miss Z18 'libcudnn.so.8 cannot open shared object file': P@3=0.67 P@5=0.80 got ['F049', 'F052', 'F910', 'F051', 'F050']

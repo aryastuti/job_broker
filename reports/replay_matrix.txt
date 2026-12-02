@@ -1,0 +1,6 @@
+wait minutes, p50/p90 per team | total node cost | idle share | utilisation | nodes launched
+sizing       policy       |    vision    speech       nlp  forecast  platform       ALL |   cost  idle%  util nodes
+smallest     round_robin  |  109/256     5/15      6/14      5/29      2/8       7/228  |   2987   24%   77%   191
+smallest     fifo         |  104/243     6/19      5/14      4/14      0/179     7/220  |   3106   27%   74%   192
+queue_aware  round_robin  |   75/178     5/11      5/10      3/10      4/8       7/155  |   3028   25%   76%   189
+queue_aware  fifo         |   65/150     5/19      6/13      4/33      4/81      7/133  |   3098   26%   74%   189

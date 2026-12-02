@@ -1,0 +1,6 @@
+idle timeout (min) | total node cost | idle share | nodes launched | wait p50 / p90 (all teams, min) | share waiting >10 min
+                 2 | $   2886 |       21% |            212 |    6.9 / 162.0  | 40%
+                 5 | $   2912 |       22% |            203 |    7.2 / 161.3  | 42%
+                10 | $   3028 |       25% |            189 |    6.9 / 155.2  | 40%
+                20 | $   3140 |       27% |            155 |    6.7 / 180.6  | 43%
+                40 | $   3434 |       34% |            137 |    6.6 / 148.1  | 42%
