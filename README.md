@@ -177,4 +177,4 @@ reports/   saved outputs of the commands above
 ## AI assistance and time
 
 - **Tools:** Claude Code (Claude Sonnet 5.5) in the terminal, for: turning the brief into a design, writing most of the code and tests under my direction, running the experiments, and drafting this README. I made the decisions listed in DESIGN.md (priority semantics, fairness policy, skipping interruptible nodes, retrieval approach, trace handling, adopting queue-aware sizing after seeing the replay) in a question-and-answer session.
-- **Started:** _fill in_  **Finished:** _fill in_  **Hours actually worked (including AI time):** _fill in_
+
