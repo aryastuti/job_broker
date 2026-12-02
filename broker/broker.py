@@ -7,6 +7,7 @@ import threading
 
 from . import jobs
 from .clock import DEFAULT_START, Clock, iso
+from .costs import cost_report
 from .config import PRIORITY_RANK, Settings
 from .db import connect
 from .nodes import NodeManager
@@ -120,6 +121,12 @@ class Broker:
     def all_jobs(self):
         with self.lock:
             return [dict(r) for r in self.conn.execute("SELECT * FROM jobs ORDER BY id").fetchall()]
+
+    def cost_report(self, t_from=None, t_to=None):
+        """Cost per team for [t_from, t_to). Defaults: from the beginning until now."""
+        with self.lock:
+            return cost_report(self.conn, self.now, 0 if t_from is None else t_from,
+                               self.now if t_to is None else t_to)
 
     def launch_attempts(self):
         with self.lock:
