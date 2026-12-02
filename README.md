@@ -146,7 +146,7 @@ The weights (0.5/0.3/0.2) were chosen up front. A grid of seven weightings gave 
 - Logs of the same cause with different wording (`cublas` vs `cudnn`) rely on the concept signal alone, and an unrelated OOM log (F910) can slip into the top 5.
 - `ImagePullBackOff unauthorized` is ambiguous between registry and token failures.
 - F900 and F901 have identical logs and different fixes; both are returned, the log alone cannot decide.
-- The abstention threshold (0.20) is only safe on the supplied set, where the gap is wide (best out-of-scope 0.11, weakest in-scope 0.29). On my own sets the best out-of-scope score is 0.18 while two in-scope questions score 0.11 and 0.21, so a threshold cannot separate them perfectly; I favoured refusing less over refusing more.
+- The abstention threshold (0.20) is only safe on the supplied set, where the gap is wide (best out-of-scope 0.11, weakest in-scope 0.29). On my own sets the best out-of-scope score is 0.18 while two in-scope questions score 0.11 and 0.21, so no threshold separates them perfectly. I set 0.20 from the supplied queries' gap and did not move it afterwards.
 - Next step if time allowed: an embedding model as a fourth signal for paraphrases, evaluated with the same holdout discipline.
 
 ## Assumptions
