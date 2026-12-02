@@ -113,9 +113,9 @@ Seed 42, node sizing queue-aware, wait in minutes (p50 / p90):
 | **round-robin** | 75 / 178 | 5 / 11 | 5 / 10 | 3 / 10 | 4 / 8 | $3,028 | 25% |
 | FIFO | 65 / 150 | 5 / 20 | 6 / 13 | 4 / 33 | 4 / 81 | $3,098 | 26% |
 
-- Round-robin protects the small teams' **tails**: platform's p90 is 8 min instead of 81 and forecast's is 10 instead of 33. It costs vision about 10 minutes at the median in this run.
+- Round-robin protects the small teams' **tails**: platform's p90 is 8 min instead of 81 and forecast's is 10 instead of 33. In the seed-42 run it also costs vision 10 minutes at the median (75 vs 65), but see the seed check below: that gap is mostly seed luck.
 - Total cost is about the same: the difference is inside the noise of the provider seed.
-- Over 8 provider seeds ([reports/replay_seeds.txt](reports/replay_seeds.txt)) platform's p90 is 7–59 min under round-robin and 77–93 under FIFO; vision's median differs by about 1 min in seeds 1–8. So the seed-42 gap for vision's median is on the larger side; the tail protection for small teams is consistent.
+- Over 8 provider seeds ([reports/replay_seeds.txt](reports/replay_seeds.txt)) platform's p90 is 7–59 min under round-robin and 77–93 under FIFO; vision's median differs by only 0–2 min between the two policies in seeds 1–8. So seed 42's 10-minute gap for vision is an outlier, not a typical cost of round-robin; vision pays little for the fairness. The tail protection for small teams holds on every seed.
 - Node sizing ([reports/replay_matrix.txt](reports/replay_matrix.txt)): queue-aware cuts vision's median from 109 to 75 min and p90 from 256 to 178, with total cost within 1.5%.
 - Idle timeout ([reports/idle_timeout_sensitivity.txt](reports/idle_timeout_sensitivity.txt)): going from 10 to 5 minutes cuts cost by about 4% with no meaningful change in waits; 40 minutes costs 13% more. I kept the default at 10 because that is the example in the brief, but the data favours about 5.
 
@@ -139,7 +139,7 @@ Results (`python -m rag.evaluate`, [reports/retrieval_eval.txt](reports/retrieva
 
 The honest number for *unseen* questions is the last row. Holdout 1 first scored P@3 0.67 / P@5 0.63, mostly because the system abstained on real questions phrased in words my thesaurus did not know ("ranks", "not-a-number", "taken away"); I fixed the vocabulary and a splitting bug (it cut `cuDNN` into `cu DNN`), which is why it no longer counts.
 Retrieval ignores the expected ids: they are read only by the evaluator (a test checks the retriever source).
-The weights (0.5/0.3/0.2) were chosen up front. A grid of seven weightings gave the same 1.000/1.000 on the supplied set, so the result does not depend on them.
+The weights (0.5/0.3/0.2) were chosen up front. In a one-off check (not saved as a script) I tried seven weightings on the supplied set: six, including 0.4/0.4/0.2 and an even 0.34/0.33/0.33, gave the same 1.000/1.000; putting most weight on BM25 (0.7/0.2/0.1) dropped it to 0.889. So the result is stable for moderate changes to the weights, not for any weights.
 
 **Limitations**
 - Coverage is bounded by the thesaurus. Holdout 2 shows it: "batch too big for the GPU, allocation failed" is wrongly refused because nothing maps "allocation failed" to out-of-memory.
