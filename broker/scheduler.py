@@ -5,8 +5,9 @@ Rules (see DESIGN.md section 4):
   * Fairness: teams take turns (round-robin). Inside a team: priority, then oldest first.
     policy="fifo" is the comparison baseline: one global queue ordered by priority then age.
   * Placement: best fit = READY node with the fewest free GPUs that still fits the job.
-  * If nothing fits: wait for a STARTING node of the team that has room, else launch the
-    smallest node type that fits (if fewer than max_nodes are alive and not backing off).
+  * If nothing fits: wait for a STARTING node of the team that has room, else launch a node
+    (if fewer than max_nodes are alive and not backing off). Its size is queue-aware by default:
+    the job plus the team's other waiting demand, up to 8 GPUs (see _launch_size).
   * Provider failure: the job stays queued; launches pause with exponential backoff.
 """
 from . import jobs
@@ -102,7 +103,7 @@ class Scheduler:
             if self._owner[nid] == team and self._starting[nid] >= gpus:
                 self._starting[nid] -= gpus
                 return CLAIMED
-        # 3. launch the smallest node that fits
+        # 3. launch a new node, sized by _launch_size (queue-aware by default)
         if self.nodes.alive_count() >= self.s.max_nodes or now < self.backoff_until():
             return BLOCKED
         return self._launch(job)
