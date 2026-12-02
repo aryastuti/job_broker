@@ -9,7 +9,7 @@ Design reasoning is in [DESIGN.md](DESIGN.md); this file is how to run it, what 
 
 ## Run it
 
-Python 3.10+ (developed on 3.11).
+Python 3.10+ (developed on 3.11). If `python3 --version` is older than 3.10, use `python3.11` (or any 3.10+) in the first command below.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
