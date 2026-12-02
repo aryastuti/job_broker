@@ -53,6 +53,11 @@ class Scheduler:
             else:
                 self._starting[n["id"]] = n["gpus"]
 
+        # GPUs the team still wants that are not yet placed or claimed (used to size new nodes)
+        self._demand = {}
+        for j in queued:
+            self._demand[j["team"]] = self._demand.get(j["team"], 0) + j["gpus"]
+
         done = set()
         progress = True
         while progress:
@@ -62,10 +67,10 @@ class Scheduler:
                     if job["id"] in done:
                         continue
                     result = self._try(job)
-                    if result == CLAIMED:
-                        done.add(job["id"])          # waiting on its own team's starting node
-                    elif result in (PLACED, LAUNCHED):
+                    if result in (PLACED, LAUNCHED, CLAIMED):
                         done.add(job["id"])
+                        self._demand[job["team"]] -= job["gpus"]
+                    if result in (PLACED, LAUNCHED):
                         progress = True
                         self._set("rr_last", job["team"])
                         break                        # one placement per turn, then the next team
@@ -102,9 +107,21 @@ class Scheduler:
             return BLOCKED
         return self._launch(job)
 
+    def _launch_size(self, job) -> int:
+        """GPUs the new node should offer. "smallest": just this job. "queue_aware": also cover the
+        team's other waiting demand that no existing/starting node of the team can absorb, so a
+        burst of small jobs gets a few big nodes instead of many 1-GPU nodes (the node cap is the
+        scarce resource, not GPU price)."""
+        if self.s.launch_sizing == "smallest":
+            return job["gpus"]
+        team = job["team"]
+        spare = sum(f for nid, f in self._free.items() if self._owner[nid] == team)
+        spare += sum(f for nid, f in self._starting.items() if self._owner[nid] == team)
+        return min(8, max(job["gpus"], self._demand[team] - spare))
+
     def _launch(self, job):
         now, team = self._now, job["team"]
-        node_type = node_type_for(job["gpus"])
+        node_type = node_type_for(self._launch_size(job))
         capacity, price = NODE_TYPES[node_type]
         try:
             nid = self.provider.launch_node(node_type, now)

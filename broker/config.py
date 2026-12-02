@@ -26,6 +26,7 @@ class Settings:
     idle_timeout_minutes: float = 10     # reaper threshold (spec: configurable)
     max_nodes: int = 10                  # spec: max 10 alive at once
     policy: str = "round_robin"          # or "fifo" (used as the comparison baseline)
+    launch_sizing: str = "queue_aware"   # or "smallest" (size the node for the job only)
     provider_seed: int = 42
     # fake provider behaviour (see provider.py)
     p_burst: float = 0.04                # chance a launch attempt starts a capacity burst

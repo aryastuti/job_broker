@@ -215,3 +215,27 @@ def test_idle_timer_restarts_when_a_new_job_arrives():
     b.submit("vision", 2, 5, actual_minutes=5)                 # reuses the node: runs 18-23
     b.advance(5 + 8)                                           # t=31: 8 minutes idle again, but not 16
     assert len(nodes(b)) == 1
+
+
+# ---- node sizing ------------------------------------------------------------------------------
+def test_queue_aware_sizing_launches_one_big_node_for_a_burst_of_small_jobs():
+    b = make(max_nodes=10)
+    _queue_without_scheduling(b, [("vision", 1)] * 6)
+    b.scheduler.run(b.now)
+    assert [n["type"] for n in nodes(b)] == ["gpu-l"]          # 6 GPUs wanted -> one 8-GPU node, not six gpu-s
+    ready_all(b)
+    assert sum(1 for j in b.all_jobs() if j["state"] == "RUNNING") == 6
+
+
+def test_smallest_sizing_launches_one_node_per_job():
+    b = make(launch_sizing="smallest")
+    _queue_without_scheduling(b, [("vision", 1)] * 6)
+    b.scheduler.run(b.now)
+    assert [n["type"] for n in nodes(b)] == ["gpu-s"] * 6
+
+
+def test_queue_aware_sizing_does_not_oversize_for_other_teams_jobs():
+    b = make()
+    _queue_without_scheduling(b, [("vision", 1), ("speech", 1), ("nlp", 1)])
+    b.scheduler.run(b.now)
+    assert [n["type"] for n in nodes(b)] == ["gpu-s"] * 3      # demand is counted per team
