@@ -1,0 +1,26 @@
+{"qid": "Z01", "query": "batch too big for the GPU, allocation failed", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "Z02", "query": "exit status 137 right after the dataloader started", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "Z03", "query": "torch.cuda.OutOfMemoryError tried to allocate 2 GiB", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "Z04", "query": "eight GPU job stalls at the allreduce step and then dies with a timeout", "expected_ids": ["F025", "F026", "F027", "F028", "F029", "F030"]}
+{"qid": "Z05", "query": "NCCL error unhandled system error during init", "expected_ids": ["F025", "F026", "F027", "F028", "F029", "F030"]}
+{"qid": "Z06", "query": "gradient norm is inf and loss is nan since epoch 5", "expected_ids": ["F019", "F020", "F021", "F022", "F023", "F024"]}
+{"qid": "Z07", "query": "training became unstable and the numbers stopped making sense", "expected_ids": ["F019", "F020", "F021", "F022", "F023", "F024"]}
+{"qid": "Z08", "query": "OSError: no space left on device while checkpointing", "expected_ids": ["F031", "F032", "F033", "F034", "F035", "F036"]}
+{"qid": "Z09", "query": "the shared scratch area is completely full", "expected_ids": ["F031", "F032", "F033", "F034", "F035", "F036"]}
+{"qid": "Z10", "query": "ImagePullBackOff, 401 from registry.internal", "expected_ids": ["F007", "F008", "F009", "F010", "F011", "F012"]}
+{"qid": "Z11", "query": "pull access denied for registry.internal/ml/train", "expected_ids": ["F007", "F008", "F009", "F010", "F011", "F012"]}
+{"qid": "Z12", "query": "PermissionError: [Errno 13] Permission denied on the labels file", "expected_ids": ["F013", "F014", "F015", "F016", "F017", "F018"]}
+{"qid": "Z13", "query": "FileNotFoundError: no such file or directory for my data path", "expected_ids": ["F013", "F014", "F015", "F016", "F017", "F018"]}
+{"qid": "Z14", "query": "the instance was reclaimed by the cloud provider", "expected_ids": ["F037", "F038", "F039", "F040", "F041", "F042"]}
+{"qid": "Z15", "query": "Interruption warning, node will be terminated soon", "expected_ids": ["F037", "F038", "F039", "F040", "F041", "F042"]}
+{"qid": "Z16", "query": "AuthError: bearer token expired", "expected_ids": ["F043", "F044", "F045", "F046", "F047", "F048"]}
+{"qid": "Z17", "query": "access token expired for this API scope, 403", "expected_ids": ["F043", "F044", "F045", "F046", "F047", "F048"]}
+{"qid": "Z18", "query": "libcudnn.so.8 cannot open shared object file", "expected_ids": ["F049", "F050", "F051", "F052", "F053", "F054"]}
+{"qid": "Z19", "query": "my torch build wants a newer CUDA runtime than this machine has", "expected_ids": ["F049", "F050", "F051", "F052", "F053", "F054"]}
+{"qid": "Z20", "query": "INFO epoch 12 started\nWARN deprecated flag --use_fp16, use --precision\nDEBUG heartbeat ok\nRuntimeError: CUDA error: out of memory while running forward pass at step 4411", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "Z21", "query": "DEBUG env SERVICE_PASSWORD=hunter2\nINFO loaded config from /etc/job.yaml\nwrite /var/lib/jobs/nlp/out.log: no space left on device", "expected_ids": ["F031", "F032", "F033", "F034", "F035", "F036"]}
+{"qid": "Z22", "query": "how do I get access to the company wiki", "expected_ids": []}
+{"qid": "Z23", "query": "what is the holiday calendar for next year", "expected_ids": []}
+{"qid": "Z24", "query": "explain what a GPU is", "expected_ids": []}
+{"qid": "Z25", "query": "how much does an 8 GPU node cost per hour", "expected_ids": []}
+{"qid": "Z26", "query": "is there a limit on how many jobs a team can queue", "expected_ids": []}

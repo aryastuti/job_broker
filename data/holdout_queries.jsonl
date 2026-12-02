@@ -1,0 +1,22 @@
+{"qid": "H01", "query": "my fine-tuning run keeps crashing because the card runs out of memory", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "H02", "query": "process killed by the kernel after loading a data shard", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "H03", "query": "training hangs when syncing gradients between machines", "expected_ids": ["F025", "F026", "F027", "F028", "F029", "F030"]}
+{"qid": "H04", "query": "worker ranks lost connection during backward pass", "expected_ids": ["F025", "F026", "F027", "F028", "F029", "F030"]}
+{"qid": "H05", "query": "loss shot up to infinity and the optimizer gave up", "expected_ids": ["F019", "F020", "F021", "F022", "F023", "F024"]}
+{"qid": "H06", "query": "weights became not-a-number halfway through training", "expected_ids": ["F019", "F020", "F021", "F022", "F023", "F024"]}
+{"qid": "H07", "query": "saving model weights failed, volume has no free space", "expected_ids": ["F031", "F032", "F033", "F034", "F035", "F036"]}
+{"qid": "H08", "query": "we cannot write any more files to /scratch", "expected_ids": ["F031", "F032", "F033", "F034", "F035", "F036"]}
+{"qid": "H09", "query": "pulling the training image fails with unauthorized from the registry", "expected_ids": ["F007", "F008", "F009", "F010", "F011", "F012"]}
+{"qid": "H10", "query": "container will not start, image download rejected, credentials problem", "expected_ids": ["F007", "F008", "F009", "F010", "F011", "F012"]}
+{"qid": "H11", "query": "job cannot open the labels csv under /mnt/datasets", "expected_ids": ["F013", "F014", "F015", "F016", "F017", "F018"]}
+{"qid": "H12", "query": "input files not found when the job boots", "expected_ids": ["F013", "F014", "F015", "F016", "F017", "F018"]}
+{"qid": "H13", "query": "machine was taken away mid run with two minutes warning", "expected_ids": ["F037", "F038", "F039", "F040", "F041", "F042"]}
+{"qid": "H14", "query": "the discounted node got revoked and my job stopped", "expected_ids": ["F037", "F038", "F039", "F040", "F041", "F042"]}
+{"qid": "H15", "query": "API call returns 401, our team token is no longer valid", "expected_ids": ["F043", "F044", "F045", "F046", "F047", "F048"]}
+{"qid": "H16", "query": "login credentials for the service have expired", "expected_ids": ["F043", "F044", "F045", "F046", "F047", "F048"]}
+{"qid": "H17", "query": "cuDNN library not found when importing torch", "expected_ids": ["F049", "F050", "F051", "F052", "F053", "F054"]}
+{"qid": "H18", "query": "framework was built for a newer CUDA than the installed driver supports", "expected_ids": ["F049", "F050", "F051", "F052", "F053", "F054"]}
+{"qid": "H19", "query": "what is the cafeteria menu today", "expected_ids": []}
+{"qid": "H20", "query": "how do I book a meeting room", "expected_ids": []}
+{"qid": "H21", "query": "can you explain how the scheduler orders jobs", "expected_ids": []}
+{"qid": "H22", "query": "who approves budget increases", "expected_ids": []}

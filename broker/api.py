@@ -1,5 +1,6 @@
 """HTTP API (FastAPI). Interactive docs are served at /docs."""
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Query, Response
@@ -9,6 +10,9 @@ from . import jobs
 from .broker import Broker
 from .clock import iso
 from .config import Settings
+from rag.retriever import Retriever
+
+DEFAULT_LOGS = Path(__file__).resolve().parent.parent / "data" / "01b_failure_logs.jsonl"
 
 
 class SubmitJob(BaseModel):
@@ -26,6 +30,11 @@ class Complete(BaseModel):
     outcome: Literal["succeeded", "failed", "cancelled"] = "succeeded"
 
 
+class SearchRequest(BaseModel):
+    query: str = Field(min_length=1, description="A free-text question or a pasted failure log.")
+    k: int = Field(default=5, ge=1, le=20)
+
+
 class Advance(BaseModel):
     minutes: float = Field(gt=0)
 
@@ -38,8 +47,10 @@ def _parse_time(text, name):
     return int((dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)).timestamp())
 
 
-def create_app(db_path: str = "broker.db", settings: Optional[Settings] = None, broker: Optional[Broker] = None):
+def create_app(db_path: str = "broker.db", settings: Optional[Settings] = None, broker: Optional[Broker] = None,
+               retriever: Optional[Retriever] = None):
     broker = broker or Broker(db_path, settings)
+    retriever = retriever or Retriever.from_file(DEFAULT_LOGS)
     app = FastAPI(title="Shared GPU Job Broker", version="1.0")
     app.state.broker = broker
 
@@ -104,6 +115,12 @@ def create_app(db_path: str = "broker.db", settings: Optional[Settings] = None, 
         """Move simulated time forward; jobs finish, nodes become ready and idle nodes are reaped on the way."""
         broker.advance(body.minutes)
         return {"now": iso(broker.now)}
+
+    @app.post("/retrieval/search")
+    def search(body: SearchRequest):
+        """Most similar past failures and their resolutions. Secrets in the query are redacted;
+        returns an empty list with abstained=true when nothing relevant is known."""
+        return retriever.search(body.query, body.k)
 
     return app
 

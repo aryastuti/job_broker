@@ -1,0 +1,48 @@
+{"qid": "X01", "query": "CUDA OOM during forward pass", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "X02", "query": "tried to allocate more memory than the GPU has", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "X03", "query": "pod was OOMKilled", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "X04", "query": "not enough VRAM for my batch", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "X05", "query": "RuntimeError: out of memory when allocating tensor", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "X06", "query": "NCCL watchdog caught collective operation timeout", "expected_ids": ["F025", "F026", "F027", "F028", "F029", "F030"]}
+{"qid": "X07", "query": "distributed training stuck waiting for the other ranks", "expected_ids": ["F025", "F026", "F027", "F028", "F029", "F030"]}
+{"qid": "X08", "query": "unhandled system error from NCCL", "expected_ids": ["F025", "F026", "F027", "F028", "F029", "F030"]}
+{"qid": "X09", "query": "gpus cannot talk to each other during allreduce", "expected_ids": ["F025", "F026", "F027", "F028", "F029", "F030"]}
+{"qid": "X10", "query": "loss is inf and then the run aborted", "expected_ids": ["F019", "F020", "F021", "F022", "F023", "F024"]}
+{"qid": "X11", "query": "exploding gradients in my run", "expected_ids": ["F019", "F020", "F021", "F022", "F023", "F024"]}
+{"qid": "X12", "query": "got NaN in the loss function", "expected_ids": ["F019", "F020", "F021", "F022", "F023", "F024"]}
+{"qid": "X13", "query": "the model diverged", "expected_ids": ["F019", "F020", "F021", "F022", "F023", "F024"]}
+{"qid": "X14", "query": "write failed: no space left on device", "expected_ids": ["F031", "F032", "F033", "F034", "F035", "F036"]}
+{"qid": "X15", "query": "tar archive error, the disk is full", "expected_ids": ["F031", "F032", "F033", "F034", "F035", "F036"]}
+{"qid": "X16", "query": "ran out of storage while writing outputs", "expected_ids": ["F031", "F032", "F033", "F034", "F035", "F036"]}
+{"qid": "X17", "query": "scratch volume is at 100%", "expected_ids": ["F031", "F032", "F033", "F034", "F035", "F036"]}
+{"qid": "X18", "query": "docker pull access denied for repository", "expected_ids": ["F007", "F008", "F009", "F010", "F011", "F012"]}
+{"qid": "X19", "query": "ImagePullBackOff unauthorized", "expected_ids": ["F007", "F008", "F009", "F010", "F011", "F012"]}
+{"qid": "X20", "query": "cannot pull the image from the internal registry", "expected_ids": ["F007", "F008", "F009", "F010", "F011", "F012"]}
+{"qid": "X21", "query": "registry says login required", "expected_ids": ["F007", "F008", "F009", "F010", "F011", "F012"]}
+{"qid": "X22", "query": "FileNotFoundError for my dataset", "expected_ids": ["F013", "F014", "F015", "F016", "F017", "F018"]}
+{"qid": "X23", "query": "PermissionError reading /mnt/datasets", "expected_ids": ["F013", "F014", "F015", "F016", "F017", "F018"]}
+{"qid": "X24", "query": "no such file or directory on the data mount", "expected_ids": ["F013", "F014", "F015", "F016", "F017", "F018"]}
+{"qid": "X25", "query": "errno 13 opening my training files", "expected_ids": ["F013", "F014", "F015", "F016", "F017", "F018"]}
+{"qid": "X26", "query": "node received termination notice, reclaim in 120 seconds", "expected_ids": ["F037", "F038", "F039", "F040", "F041", "F042"]}
+{"qid": "X27", "query": "spot instance was preempted", "expected_ids": ["F037", "F038", "F039", "F040", "F041", "F042"]}
+{"qid": "X28", "query": "heartbeat missed 3 times, node lost", "expected_ids": ["F037", "F038", "F039", "F040", "F041", "F042"]}
+{"qid": "X29", "query": "my job died because the cheap machine was reclaimed", "expected_ids": ["F037", "F038", "F039", "F040", "F041", "F042"]}
+{"qid": "X30", "query": "401 unauthorized, token expired", "expected_ids": ["F043", "F044", "F045", "F046", "F047", "F048"]}
+{"qid": "X31", "query": "403 forbidden, access token expired for this API scope", "expected_ids": ["F043", "F044", "F045", "F046", "F047", "F048"]}
+{"qid": "X32", "query": "jwt expired", "expected_ids": ["F043", "F044", "F045", "F046", "F047", "F048"]}
+{"qid": "X33", "query": "auth service rejected my bearer token", "expected_ids": ["F043", "F044", "F045", "F046", "F047", "F048"]}
+{"qid": "X34", "query": "ImportError: libcudnn.so cannot open shared object file", "expected_ids": ["F049", "F050", "F051", "F052", "F053", "F054"]}
+{"qid": "X35", "query": "undefined symbol in cublas", "expected_ids": ["F049", "F050", "F051", "F052", "F053", "F054"]}
+{"qid": "X36", "query": "torch 2.1 requires CUDA 12.1 but runtime reports 11.8", "expected_ids": ["F049", "F050", "F051", "F052", "F053", "F054"]}
+{"qid": "X37", "query": "CUDA driver version is insufficient for the installed framework", "expected_ids": ["F049", "F050", "F051", "F052", "F053", "F054"]}
+{"qid": "X38", "query": "INFO epoch 3 started\nDEBUG heartbeat ok\nDEBUG request headers: Authorization: Bearer abc123SECRETxyz789\nNCCL error: unhandled system error, NCCL version 2.17.x\nWARN slow dataloader: 3000 ms per batch", "expected_ids": ["F025", "F026", "F027", "F028", "F029", "F030"]}
+{"qid": "X39", "query": "INFO loaded config from /etc/job.yaml\nERROR CUDA error: out of memory while running backward pass at step 99\nDEBUG heartbeat ok", "expected_ids": ["F001", "F002", "F003", "F004", "F005", "F006", "F910", "F911", "F912"]}
+{"qid": "X40", "query": "WARN slow dataloader: 2000 ms per batch\ntar: Error writing archive: No space left on device\nINFO epoch 9 started", "expected_ids": ["F031", "F032", "F033", "F034", "F035", "F036"]}
+{"qid": "X41", "query": "how do I request more quota for my team", "expected_ids": []}
+{"qid": "X42", "query": "who is on call for the platform team", "expected_ids": []}
+{"qid": "X43", "query": "what time is the all-hands meeting", "expected_ids": []}
+{"qid": "X44", "query": "recommend a good python book", "expected_ids": []}
+{"qid": "X45", "query": "how many nodes can I launch at once", "expected_ids": []}
+{"qid": "X46", "query": "which gpu types are available", "expected_ids": []}
+{"qid": "X47", "query": "how do I change my slack notification settings", "expected_ids": []}
+{"qid": "X48", "query": "can my job run on weekends", "expected_ids": []}
